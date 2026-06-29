@@ -1,0 +1,5 @@
+<view class="page">
+  <view class="card">
+    <text class="title">正在打开登录页…</text>
+  </view>
+</view>

@@ -1,0 +1,19 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading-mask">
+    <view class="spinner"></view>
+    <text class="loading-text">正在加载…</text>
+  </view>
+
+  <view wx:if="{{loadError}}" class="error-mask">
+    <text class="error-text">页面加载失败</text>
+    <button class="retry-btn" bindtap="onRetryLoad">重试</button>
+  </view>
+
+  <web-view
+    wx:if="{{h5Url}}"
+    src="{{h5Url}}"
+    bindload="onWebViewLoad"
+    binderror="onWebViewError"
+    bindmessage="onWebViewMessage"
+  ></web-view>
+</view>

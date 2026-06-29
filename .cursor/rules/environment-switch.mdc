@@ -1,0 +1,35 @@
+---
+description: 小程序 prod / dev / local 环境切换约定与操作步骤
+alwaysApply: true
+---
+
+# 环境切换（prod / dev / local）
+
+完整文档：`docs/environment-switch.md`
+
+## 站点地址
+
+- **prod**：`https://climbing.dusts.me`（API 后缀 `/api`）
+- **dev**：`https://dev.climbing.dusts.me`（API 后缀 `/api`）
+- **local**：`127.0.0.1:8000`（API）、`127.0.0.1:5173`（H5）
+
+## 切换时必须改的文件
+
+1. `utils/env.js` — 随上传包发布，决定线上/体验版默认环境
+2. `project.private.config.json` — 仅本地，覆盖 `env.js`
+
+解析逻辑在 `utils/config.js`；优先级：`useDevServer` > `useDevSite` > prod。
+
+## 标准操作
+
+**切到 dev**：两处均 `useDevSite: true`，`useDevServer: false`
+
+**切到 prod**：两处均 `useDevSite: false`，`useDevServer: false`
+
+**切到 local**：仅 `project.private.config.json` 设 `useDevServer: true`；勿在 `env.js` 开启 local
+
+切换后提醒用户重新编译小程序，并同步更新 `docs/environment-switch.md` 中的「当前状态」小节。
+
+## 当前环境
+
+dev（`useDevSite: true`，截至 2026-06-29）

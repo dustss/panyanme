@@ -1,0 +1,24 @@
+{
+  "pages": [
+    "pages/webview/webview",
+    "pages/bootstrap/bootstrap",
+    "pages/bind/bind",
+    "pages/profile/profile",
+    "pages/location/open"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于在地图上显示您的位置并规划前往岩馆的路线"
+    }
+  },
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "攀岩么",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#f8f8f8"
+  },
+  "style": "v2",
+  "__usePrivacyCheck__": true,
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,291 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8f8f8;
+  padding: 48rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 640rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 48rpx 40rpx;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.06);
+}
+
+.title {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #111;
+  text-align: center;
+}
+
+.subtitle {
+  display: block;
+  margin-top: 12rpx;
+  margin-bottom: 40rpx;
+  font-size: 28rpx;
+  color: #666;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.primary {
+  background: #111;
+  color: #fff;
+  font-size: 30rpx;
+  border-radius: 12rpx;
+}
+
+.secondary {
+  margin-top: 24rpx;
+  background: #fff;
+  color: #111;
+  font-size: 30rpx;
+  border: 2rpx solid #ddd;
+  border-radius: 12rpx;
+}
+
+.link {
+  margin-top: 32rpx;
+  background: transparent;
+  color: #666;
+  font-size: 28rpx;
+  border: none;
+}
+
+.link::after {
+  border: none;
+}
+
+.link.muted {
+  margin-top: 16rpx;
+  color: #999;
+}
+
+.center-link {
+  margin-top: 24rpx;
+  text-align: center;
+}
+
+.hint {
+  display: block;
+  margin-top: 16rpx;
+  margin-bottom: 8rpx;
+  font-size: 24rpx;
+  color: #888;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx;
+}
+
+.spinner {
+  width: 64rpx;
+  height: 64rpx;
+  border: 6rpx solid #e5e5e5;
+  border-top-color: #111;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  margin-top: 16rpx;
+  margin-bottom: 16rpx;
+  color: #b91c1c;
+  font-size: 26rpx;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.retry {
+  margin-top: 24rpx;
+  min-width: 280rpx;
+}
+
+.field {
+  margin-bottom: 24rpx;
+}
+
+.label {
+  display: block;
+  font-size: 26rpx;
+  color: #444;
+  margin-bottom: 12rpx;
+}
+
+.input,
+.nickname-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #e5e5e5;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  background: #fafafa;
+}
+
+.avatar-btn {
+  margin-top: 8rpx;
+  padding: 0;
+  background: transparent;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: normal;
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: #eee;
+}
+
+.avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx dashed #ccc;
+  background: #f3f3f3;
+}
+
+.avatar-letter {
+  font-size: 56rpx;
+  color: #999;
+  line-height: 1;
+}
+
+.avatar-hint {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #888;
+}
+
+.nickname-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.nickname-input-flex {
+  flex: 1;
+  min-width: 0;
+}
+
+.privacy-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 48rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.privacy-dialog {
+  width: 100%;
+  max-width: 620rpx;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 32rpx;
+}
+
+.privacy-title {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #111;
+  text-align: center;
+}
+
+.privacy-desc {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  color: #555;
+  line-height: 1.6;
+}
+
+.privacy-link {
+  margin-top: 20rpx;
+  padding: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 26rpx;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.privacy-link::after {
+  border: none;
+}
+
+.privacy-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 36rpx;
+}
+
+.privacy-btn {
+  flex: 1;
+  margin: 0;
+  font-size: 28rpx;
+  border-radius: 12rpx;
+}
+
+.privacy-btn::after {
+  border: none;
+}
+
+.privacy-btn-secondary {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.privacy-btn-primary {
+  background: #111;
+  color: #fff;
+}
+
+.privacy-btn-full {
+  width: 100%;
+  margin-top: 24rpx;
+}
+
+.dialog-avatar-btn {
+  margin-top: 28rpx;
+}
+
+.dialog-avatar {
+  width: 128rpx;
+  height: 128rpx;
+}
+
+.dialog-field {
+  margin-top: 24rpx;
+}

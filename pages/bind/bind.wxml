@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="card">
+    <text class="title">绑定已有账号</text>
+    <text class="subtitle">验证一次账号密码后，本微信将与原账号绑定，之后可微信直接登录</text>
+
+    <view class="field">
+      <text class="label">用户名</text>
+      <input
+        class="input"
+        placeholder="网站注册时的用户名"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="label">密码</text>
+      <input
+        class="input"
+        password
+        placeholder="账号密码"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+      />
+    </view>
+
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+
+    <button
+      class="primary"
+      bindtap="onSubmitTap"
+      loading="{{submitting}}"
+      disabled="{{submitting}}"
+    >
+      绑定并登录
+    </button>
+
+    <button class="link" bindtap="onWechatLoginTap" disabled="{{submitting}}">
+      改用微信登录
+    </button>
+
+    <button class="link muted" bindtap="onBrowseTap" disabled="{{submitting}}">
+      返回继续浏览
+    </button>
+  </view>
+</view>

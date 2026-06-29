@@ -1,0 +1,162 @@
+<view wx:if="{{mode === 'profile' && showPrivacyPopup}}" class="privacy-mask">
+  <view class="privacy-dialog">
+    <text class="privacy-title">用户隐私保护提示</text>
+    <text class="privacy-desc">
+      使用头像前，请先阅读并同意{{privacyContractName || '《用户隐私保护指引》'}}。
+    </text>
+    <button class="privacy-link" bindtap="onOpenPrivacyContract">查看隐私保护指引</button>
+    <view class="privacy-actions">
+      <button class="privacy-btn privacy-btn-secondary" bindtap="onDeferredPrivacyDisagree">拒绝</button>
+      <button
+        id="privacy-agree-btn"
+        class="privacy-btn privacy-btn-primary"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="onDeferredPrivacyAgree"
+      >
+        同意
+      </button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{mode === 'profile' && profilePhase === 'authorize'}}" class="privacy-mask">
+  <view class="privacy-dialog">
+    <text class="privacy-title">使用微信头像与昵称</text>
+    <text class="privacy-desc">
+      先选择微信头像，再点一下输入框使用键盘上的微信昵称，完成后将自动进入。
+      <text wx:if="{{needPrivacyAuthorization}}">使用前请先阅读并同意{{privacyContractName || '《用户隐私保护指引》'}}。</text>
+    </text>
+    <button wx:if="{{needPrivacyAuthorization}}" class="privacy-link" bindtap="onOpenPrivacyContract">
+      查看隐私保护指引
+    </button>
+
+    <button class="avatar-btn dialog-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onWechatAvatarChosen">
+      <image wx:if="{{avatarUrl}}" class="avatar dialog-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar dialog-avatar avatar-placeholder">
+        <text class="avatar-letter">+</text>
+      </view>
+      <text class="avatar-hint">{{avatarUrl ? '点击可更换头像' : '点击选择微信头像'}}</text>
+    </button>
+
+    <view wx:if="{{avatarUrl}}" class="dialog-field">
+      <input
+        class="nickname-input"
+        type="nickname"
+        placeholder="点击使用微信昵称"
+        value="{{nickname}}"
+        focus="{{nicknameFocus}}"
+        bindinput="onNicknameInput"
+        bindblur="onNicknameBlur"
+        bindnicknamereview="onNicknameReview"
+      />
+    </view>
+
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view wx:if="{{submitting}}" class="hint" style="text-align:center">正在登录…</view>
+
+    <view class="privacy-actions privacy-actions-stack">
+      <button class="privacy-btn privacy-btn-secondary" bindtap="onAuthRefuse" disabled="{{submitting}}">
+        手动设置头像昵称
+      </button>
+      <button class="link center-link" bindtap="onSkipProfileTap" disabled="{{submitting}}">
+        稍后再说，先逛逛
+      </button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{mode === 'profile' && profilePhase === 'custom'}}" class="privacy-mask">
+  <view class="privacy-dialog">
+    <text class="privacy-title">自定义资料</text>
+    <text class="privacy-desc">请手动选择头像并设置昵称后进入</text>
+
+    <button class="avatar-btn dialog-avatar-btn" bindtap="onChooseCustomAvatar">
+      <image wx:if="{{avatarUrl}}" class="avatar dialog-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar dialog-avatar avatar-placeholder">
+        <text class="avatar-letter">+</text>
+      </view>
+      <text class="avatar-hint">点击选择头像</text>
+    </button>
+
+    <view class="dialog-field">
+      <input
+        class="nickname-input"
+        type="text"
+        placeholder="输入昵称"
+        value="{{nickname}}"
+        bindinput="onCustomNicknameInput"
+      />
+    </view>
+
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+
+    <button
+      class="privacy-btn privacy-btn-primary privacy-btn-full"
+      bindtap="onCustomConfirmTap"
+      loading="{{submitting}}"
+      disabled="{{submitting}}"
+    >
+      进入攀岩么
+    </button>
+    <button class="link center-link" bindtap="onSkipProfileTap" disabled="{{submitting}}">稍后再说，先逛逛</button>
+  </view>
+</view>
+
+<view wx:if="{{mode === 'home' || mode === 'loading' || mode === 'error' || mode === 'bind'}}" class="page">
+  <view wx:if="{{mode === 'home'}}" class="card">
+    <text class="title">登录 / 注册</text>
+    <text class="subtitle">新用户一键注册，老用户直接登录</text>
+
+    <button class="primary" bindtap="onWechatLoginTap">微信登录 / 注册</button>
+    <text class="hint">使用微信授权登录，无需记密码</text>
+
+    <button class="secondary" bindtap="onShowBindTap">绑定已有网站账号</button>
+    <text class="hint">曾在网站注册的用户，绑定一次即可微信登录</text>
+
+    <button class="link" bindtap="onBrowseTap">返回继续浏览</button>
+  </view>
+
+  <view wx:elif="{{mode === 'bind'}}" class="card">
+    <text class="title">绑定已有账号</text>
+    <text class="subtitle">验证网站账号密码后，本微信将与原账号绑定</text>
+
+    <view class="field">
+      <text class="label">用户名</text>
+      <input
+        class="input"
+        placeholder="网站注册时的用户名"
+        value="{{username}}"
+        bindinput="onUsernameInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="label">密码</text>
+      <input
+        class="input"
+        password
+        placeholder="账号密码"
+        value="{{password}}"
+        bindinput="onPasswordInput"
+      />
+    </view>
+
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+
+    <button class="primary" bindtap="onBindSubmitTap" loading="{{submitting}}" disabled="{{submitting}}">
+      绑定并登录
+    </button>
+    <button class="link" bindtap="onBackHomeTap" disabled="{{submitting}}">返回</button>
+  </view>
+
+  <view wx:elif="{{mode === 'loading'}}" class="center">
+    <view class="spinner"></view>
+    <text class="hint">正在登录…</text>
+  </view>
+
+  <view wx:elif="{{mode === 'error'}}" class="center card">
+    <text class="error">{{error}}</text>
+    <button class="primary retry" bindtap="onWechatLoginTap">重试</button>
+    <button class="secondary retry" bindtap="onBackHomeTap">返回</button>
+  </view>
+</view>
