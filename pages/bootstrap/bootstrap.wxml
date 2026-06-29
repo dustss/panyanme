@@ -19,86 +19,68 @@
   </view>
 </view>
 
-<view wx:if="{{mode === 'profile' && profilePhase === 'authorize'}}" class="privacy-mask">
-  <view class="privacy-dialog">
-    <text class="privacy-title">使用微信头像与昵称</text>
-    <text class="privacy-desc">
-      先选择微信头像，再点一下输入框使用键盘上的微信昵称，完成后将自动进入。
-      <text wx:if="{{needPrivacyAuthorization}}">使用前请先阅读并同意{{privacyContractName || '《用户隐私保护指引》'}}。</text>
+<view wx:if="{{mode === 'profile' && profilePhase === 'setup'}}" class="privacy-mask">
+  <view class="privacy-dialog profile-dialog">
+    <text class="privacy-title">{{profileTitle}}</text>
+    <text class="privacy-desc" wx:if="{{!profileEdit}}">
+      点下方头像使用微信头像，或从相册选图；昵称可点选键盘上的微信昵称，也可直接输入。
+      <text wx:if="{{needPrivacyAuthorization}}">使用微信头像前请先阅读并同意{{privacyContractName || '《用户隐私保护指引》'}}。</text>
     </text>
-    <button wx:if="{{needPrivacyAuthorization}}" class="privacy-link" bindtap="onOpenPrivacyContract">
+    <text class="privacy-desc" wx:elif="{{profileFocus === 'avatar'}}">
+      点下方头像使用微信头像，或从相册选图。
+      <text wx:if="{{needPrivacyAuthorization}}">使用微信头像前请先阅读并同意{{privacyContractName || '《用户隐私保护指引》'}}。</text>
+    </text>
+    <text class="privacy-desc" wx:elif="{{profileFocus === 'nickname'}}">
+      点选键盘上的微信昵称，或直接输入自定义昵称。
+    </text>
+    <text class="privacy-desc" wx:else>
+      可单独更换头像或昵称。
+    </text>
+    <button wx:if="{{needPrivacyAuthorization && profileFocus !== 'nickname'}}" class="privacy-link" bindtap="onOpenPrivacyContract">
       查看隐私保护指引
     </button>
 
-    <button class="avatar-btn dialog-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onWechatAvatarChosen">
-      <image wx:if="{{avatarUrl}}" class="avatar dialog-avatar" src="{{avatarUrl}}" mode="aspectFill" />
-      <view wx:else class="avatar dialog-avatar avatar-placeholder">
-        <text class="avatar-letter">+</text>
-      </view>
-      <text class="avatar-hint">{{avatarUrl ? '点击可更换头像' : '点击选择微信头像'}}</text>
-    </button>
+    <block wx:if="{{profileFocus !== 'nickname'}}">
+      <button class="avatar-btn dialog-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onWechatAvatarChosen">
+        <image wx:if="{{avatarUrl}}" class="avatar dialog-avatar" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="avatar dialog-avatar avatar-placeholder">
+          <text class="avatar-letter">+</text>
+        </view>
+        <text class="avatar-hint">{{avatarUrl ? '点击可更换头像' : '点击使用微信头像'}}</text>
+      </button>
 
-    <view wx:if="{{avatarUrl}}" class="dialog-field">
+      <button class="profile-alt-link" bindtap="onPickCustomAvatar" disabled="{{submitting}}">
+        从相册或拍照选择头像
+      </button>
+    </block>
+
+    <view wx:if="{{profileFocus !== 'avatar'}}" class="dialog-field">
       <input
         class="nickname-input"
         type="nickname"
-        placeholder="点击使用微信昵称"
+        placeholder="点选微信昵称或直接输入"
         value="{{nickname}}"
         focus="{{nicknameFocus}}"
-        bindinput="onNicknameInput"
-        bindblur="onNicknameBlur"
-        bindnicknamereview="onNicknameReview"
+        bindinput="onProfileNicknameInput"
+        bindblur="onProfileNicknameBlur"
+        bindnicknamereview="onProfileNicknameReview"
       />
     </view>
 
     <view wx:if="{{error}}" class="error">{{error}}</view>
-    <view wx:if="{{submitting}}" class="hint" style="text-align:center">正在登录…</view>
-
-    <view class="privacy-actions privacy-actions-stack">
-      <button class="privacy-btn privacy-btn-secondary" bindtap="onAuthRefuse" disabled="{{submitting}}">
-        手动设置头像昵称
-      </button>
-      <button class="link center-link" bindtap="onSkipProfileTap" disabled="{{submitting}}">
-        稍后再说，先逛逛
-      </button>
-    </view>
-  </view>
-</view>
-
-<view wx:if="{{mode === 'profile' && profilePhase === 'custom'}}" class="privacy-mask">
-  <view class="privacy-dialog">
-    <text class="privacy-title">自定义资料</text>
-    <text class="privacy-desc">请手动选择头像并设置昵称后进入</text>
-
-    <button class="avatar-btn dialog-avatar-btn" bindtap="onChooseCustomAvatar">
-      <image wx:if="{{avatarUrl}}" class="avatar dialog-avatar" src="{{avatarUrl}}" mode="aspectFill" />
-      <view wx:else class="avatar dialog-avatar avatar-placeholder">
-        <text class="avatar-letter">+</text>
-      </view>
-      <text class="avatar-hint">点击选择头像</text>
-    </button>
-
-    <view class="dialog-field">
-      <input
-        class="nickname-input"
-        type="text"
-        placeholder="输入昵称"
-        value="{{nickname}}"
-        bindinput="onCustomNicknameInput"
-      />
-    </view>
-
-    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view wx:if="{{submitting}}" class="hint center-hint">正在保存…</view>
 
     <button
       class="privacy-btn privacy-btn-primary privacy-btn-full"
-      bindtap="onCustomConfirmTap"
+      bindtap="onConfirmProfileTap"
       loading="{{submitting}}"
       disabled="{{submitting}}"
     >
-      进入攀岩么
+      {{profileEdit ? '保存' : '完成并进入'}}
     </button>
-    <button class="link center-link" bindtap="onSkipProfileTap" disabled="{{submitting}}">稍后再说，先逛逛</button>
+    <button class="link center-link" bindtap="onSkipProfileTap" disabled="{{submitting}}">
+      {{profileEdit ? '取消' : '稍后再说，先逛逛'}}
+    </button>
   </view>
 </view>
 

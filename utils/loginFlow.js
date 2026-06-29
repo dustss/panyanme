@@ -1,6 +1,7 @@
 const { loginAndGetExchangeToken, bindAndGetExchangeToken } = require('./auth')
 const { submitWechatProfile } = require('./profile')
 const { openWebview, resumeWebviewAfterAuth, DEFAULT_GUEST_PATH } = require('./session')
+const { appendMpShellToPath } = require('./mpShell')
 
 async function wechatLoginAndExchange() {
   return loginAndGetExchangeToken()
@@ -17,7 +18,7 @@ async function completeProfileAndEnter({ exchangeToken, nickname, avatarPath }) 
     avatarPath: avatarPath || undefined,
   })
   const app = getApp()
-  const resumePath = app.globalData.resumeH5Path || DEFAULT_GUEST_PATH
+  const resumePath = appendMpShellToPath(app.globalData.resumeH5Path || DEFAULT_GUEST_PATH)
   if (app.globalData.returnToWebview) {
     resumeWebviewAfterAuth(exchangeToken, resumePath)
     return

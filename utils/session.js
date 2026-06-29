@@ -1,10 +1,11 @@
 const { h5Base } = require('./config')
+const { appendMpShellToPath, appendMpShellToUrl } = require('./mpShell')
 
 /** 未登录默认入口：岩馆 Tab · 地图视图（H5 /gyms?view=map） */
 const DEFAULT_GUEST_PATH = '/gyms?view=map'
 
 function getGuestH5Url() {
-  return `${h5Base}${DEFAULT_GUEST_PATH}`
+  return appendMpShellToUrl(`${h5Base}${appendMpShellToPath(DEFAULT_GUEST_PATH)}`)
 }
 
 function launchWebview(h5Url) {
@@ -15,17 +16,18 @@ function launchWebview(h5Url) {
 
 function buildAuthH5Url(exchangeToken, nextPath) {
   const encoded = encodeURIComponent(exchangeToken)
-  const next = encodeURIComponent(nextPath || DEFAULT_GUEST_PATH)
+  const next = encodeURIComponent(appendMpShellToPath(nextPath || DEFAULT_GUEST_PATH))
   return `${h5Base}/mp-bootstrap?exchange=${encoded}&next=${next}`
 }
 
 function extractH5Path(h5Url) {
-  if (!h5Url || !h5Base) return DEFAULT_GUEST_PATH
+  if (!h5Url || !h5Base) return appendMpShellToPath(DEFAULT_GUEST_PATH)
   if (h5Url.startsWith(h5Base)) {
     const path = h5Url.slice(h5Base.length)
-    return path.startsWith('/') ? path : `/${path}`
+    const normalized = path.startsWith('/') ? path : `/${path}`
+    return appendMpShellToPath(normalized)
   }
-  return DEFAULT_GUEST_PATH
+  return appendMpShellToPath(DEFAULT_GUEST_PATH)
 }
 
 function findWebviewPageIndex() {
@@ -41,7 +43,8 @@ function findWebviewPageIndex() {
 /** 登录完成后回到已有 WebView（保留浏览上下文，避免 reLaunch 清空栈） */
 function resumeWebviewAfterAuth(exchangeToken, nextPath) {
   const app = getApp()
-  const h5Url = buildAuthH5Url(exchangeToken, nextPath)
+  const resolvedPath = appendMpShellToPath(nextPath || DEFAULT_GUEST_PATH)
+  const h5Url = buildAuthH5Url(exchangeToken, resolvedPath)
   app.globalData.exchangeToken = exchangeToken
   app.globalData.pendingH5Url = h5Url
   app.globalData.returnToWebview = false
@@ -56,7 +59,7 @@ function resumeWebviewAfterAuth(exchangeToken, nextPath) {
   if (webviewIdx === 0 && pages.length === 1) {
     const webview = pages[0]
     if (webview && typeof webview.setData === 'function') {
-      webview._targetPath = nextPath || DEFAULT_GUEST_PATH
+      webview._targetPath = resolvedPath
       webview.setData({ h5Url, loading: true, loadError: false })
       return
     }
@@ -80,16 +83,16 @@ function openGuestWebview() {
 }
 
 function appendProfileHint(path) {
-  if (!path) return `${DEFAULT_GUEST_PATH}?mp_profile=1`
-  if (path.includes('mp_profile=')) return path
-  return path.includes('?') ? `${path}&mp_profile=1` : `${path}?mp_profile=1`
+  const base = appendMpShellToPath(path || DEFAULT_GUEST_PATH)
+  if (base.includes('mp_profile=')) return base
+  return base.includes('?') ? `${base}&mp_profile=1` : `${base}?mp_profile=1`
 }
 
 function proceedAfterExchange({ exchangeToken, needsProfile }) {
   const app = getApp()
   app.globalData.exchangeToken = exchangeToken
   const resumePath = app.globalData.resumeH5Path || DEFAULT_GUEST_PATH
-  const nextPath = needsProfile ? appendProfileHint(resumePath) : resumePath
+  const nextPath = needsProfile ? appendProfileHint(resumePath) : appendMpShellToPath(resumePath)
   openWebview(exchangeToken, nextPath)
 }
 
@@ -102,4 +105,5 @@ module.exports = {
   openWebview,
   openGuestWebview,
   proceedAfterExchange,
+  appendProfileHint,
 }

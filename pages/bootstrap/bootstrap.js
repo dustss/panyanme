@@ -3,17 +3,28 @@ const {
   bindAccountAndExchange,
   completeProfileAndEnter,
 } = require('../../utils/loginFlow')
-const { openGuestWebview, proceedAfterExchange } = require('../../utils/session')
+const {
+  openGuestWebview,
+  proceedAfterExchange,
+  openWebview,
+  appendProfileHint,
+  DEFAULT_GUEST_PATH,
+} = require('../../utils/session')
 const {
   PRIVACY_AGREE_BUTTON_ID,
   queryPrivacySetting,
   openPrivacyContract,
 } = require('../../utils/privacy')
+const { reportEvent } = require('../../utils/analytics')
+const { trySilentLogin } = require('../../utils/autoLogin')
 
 Page({
   data: {
     mode: 'home',
-    profilePhase: 'authorize',
+    profilePhase: 'setup',
+    profileEdit: false,
+    profileFocus: '',
+    profileTitle: '设置头像与昵称',
     needPrivacyAuthorization: false,
     showPrivacyPopup: false,
     privacyContractName: '',
@@ -42,7 +53,6 @@ Page({
       return
     }
     if (options.from === 'webview') {
-      const app = getApp()
       app.globalData.returnToWebview = true
       if (options.resume) {
         try {
@@ -53,7 +63,10 @@ Page({
       }
     }
     if (options.step === 'profile') {
-      this.startProfileFlow()
+      void this.startProfileFlow({
+        focus: options.focus,
+        edit: options.edit === '1',
+      })
       return
     }
     if (options.auto === '1') {
@@ -69,6 +82,7 @@ Page({
   },
 
   onWechatLoginTap() {
+    reportEvent('login_click', { source: 'wechat' })
     this.wechatLogin()
   },
 
@@ -93,6 +107,8 @@ Page({
   },
 
   async wechatLogin() {
+    const app = getApp()
+    app.clearExchangeSession()
     this.setData({ mode: 'loading', loading: true, error: null })
     try {
       const result = await wechatLoginAndExchange()
@@ -117,6 +133,7 @@ Page({
       return
     }
 
+    reportEvent('login_click', { source: 'bind' })
     this.setData({ submitting: true, error: null })
     try {
       const result = await bindAccountAndExchange(username, password)
@@ -130,17 +147,39 @@ Page({
     }
   },
 
-  startProfileFlow() {
-    if (!getApp().globalData.exchangeToken) {
-      this.setData({ mode: 'home' })
+  async startProfileFlow(opts = {}) {
+    const app = getApp()
+    let exchangeToken = app.globalData.exchangeToken
+    if (!exchangeToken) {
+      try {
+        exchangeToken = await trySilentLogin()
+        if (exchangeToken) app.globalData.exchangeToken = exchangeToken
+      } catch (_err) {
+        /* ignore */
+      }
+    }
+    if (!exchangeToken) {
+      this.setData({ mode: 'home', error: '请先登录后再编辑资料' })
       return
     }
+
+    const focus =
+      opts.focus === 'avatar' || opts.focus === 'nickname' ? opts.focus : ''
+    const profileEdit = !!opts.edit
+    let profileTitle = '设置头像与昵称'
+    if (profileEdit && focus === 'avatar') profileTitle = '更换头像'
+    else if (profileEdit && focus === 'nickname') profileTitle = '修改昵称'
+    else if (profileEdit) profileTitle = '编辑资料'
+
     this.setData({
       mode: 'profile',
-      profilePhase: 'authorize',
+      profilePhase: 'setup',
+      profileEdit,
+      profileFocus: focus,
+      profileTitle,
       avatarUrl: '',
       nickname: '',
-      nicknameFocus: false,
+      nicknameFocus: focus === 'nickname',
       loading: false,
       submitting: false,
       error: null,
@@ -185,89 +224,44 @@ Page({
     openPrivacyContract()
   },
 
-  onAuthRefuse() {
-    this.finishPrivacyAuthorization(false)
-    this.enterCustomProfile('请手动选择头像并设置昵称')
-  },
-
+  /** 稍后再说：保持已登录态进入 H5，由 H5 轻量引导补资料 */
   onSkipProfileTap() {
+    if (this.data.submitting) return
+    if (this.data.profileEdit) {
+      this.onCancelProfileEdit()
+      return
+    }
     this.finishPrivacyAuthorization(false)
     const app = getApp()
-    app.globalData.exchangeToken = null
-    openGuestWebview()
+    const token = app.globalData.exchangeToken
+    if (!token) {
+      openGuestWebview()
+      return
+    }
+    const resumePath = app.globalData.resumeH5Path || DEFAULT_GUEST_PATH
+    openWebview(token, appendProfileHint(resumePath))
   },
 
-  /** 微信头像：chooseAvatar 回调拿到临时路径（官方唯一途径） */
+  onCancelProfileEdit() {
+    if (this.data.submitting) return
+    const app = getApp()
+    if (app.globalData.returnToWebview) {
+      wx.navigateBack()
+      return
+    }
+    wx.reLaunch({ url: '/pages/webview/webview' })
+  },
+
   onWechatAvatarChosen(e) {
     const avatarUrl = (e.detail && e.detail.avatarUrl) || ''
     if (!avatarUrl) return
-    this.setData({ avatarUrl, error: null, nicknameFocus: true })
-    this.trySubmitWechatProfile()
+    const shouldFocusNickname =
+      !this.data.profileEdit && this.data.profileFocus !== 'avatar'
+    this.setData({ avatarUrl, error: null, nicknameFocus: shouldFocusNickname })
+    this.tryAutoSubmitProfile()
   },
 
-  onNicknameInput(e) {
-    this.setData({ nickname: (e.detail && e.detail.value) || '' })
-  },
-
-  onNicknameBlur(e) {
-    this.setData({ nickname: (e.detail && e.detail.value) || '' })
-    this.trySubmitWechatProfile()
-  },
-
-  /** 昵称：type=nickname 输入框 + 用户点选键盘上方微信昵称；安全检测通过后自动提交 */
-  onNicknameReview(e) {
-    const { pass } = e.detail || {}
-    if (pass === false) {
-      this.setData({
-        nickname: '',
-        error: '昵称未通过安全检测，请重新点选微信昵称',
-      })
-      return
-    }
-    if (pass === true) {
-      this.setData({ error: null })
-      this.trySubmitWechatProfile()
-    }
-  },
-
-  trySubmitWechatProfile() {
-    if (this.data.submitting || this.data.profilePhase !== 'authorize') return
-    const avatarUrl = this.data.avatarUrl || ''
-    const nickname = (this.data.nickname || '').trim()
-    if (!avatarUrl || !nickname) return
-    this.submitWechatProfile()
-  },
-
-  async submitWechatProfile() {
-    if (this.data.submitting) return
-    const exchangeToken = this.getExchangeToken()
-    if (!exchangeToken) return
-
-    const nickname = (this.data.nickname || '').trim()
-    const avatarPath = this.data.avatarUrl || ''
-    if (!nickname || !avatarPath) return
-
-    this.setData({ submitting: true, error: null })
-    try {
-      await completeProfileAndEnter({ exchangeToken, nickname, avatarPath })
-    } catch (err) {
-      this.setData({
-        submitting: false,
-        error: (err && err.message) || '登录失败，请重试',
-      })
-    }
-  },
-
-  enterCustomProfile(error) {
-    this.setData({
-      profilePhase: 'custom',
-      avatarUrl: '',
-      nickname: '',
-      error: error || null,
-    })
-  },
-
-  onChooseCustomAvatar() {
+  onPickCustomAvatar() {
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -275,48 +269,101 @@ Page({
       success: (res) => {
         const file = res.tempFiles && res.tempFiles[0]
         if (!file || !file.tempFilePath) return
-        this.setData({ avatarUrl: file.tempFilePath, error: null })
+        this.setData({ avatarUrl: file.tempFilePath, error: null, nicknameFocus: false })
       },
     })
   },
 
-  onCustomNicknameInput(e) {
+  onProfileNicknameInput(e) {
     this.setData({ nickname: (e.detail && e.detail.value) || '' })
   },
 
-  async onCustomConfirmTap() {
-    if (this.data.submitting) return
-    const nickname = this.data.nickname.trim()
-    if (!nickname) {
-      this.setData({ error: '请填写昵称' })
-      return
-    }
-    await this.submitCustomProfile()
+  onProfileNicknameBlur(e) {
+    this.setData({ nickname: (e.detail && e.detail.value) || '' })
+    this.tryAutoSubmitProfile()
   },
 
-  async submitCustomProfile() {
+  onProfileNicknameReview(e) {
+    const { pass } = e.detail || {}
+    if (pass === false) {
+      this.setData({
+        nickname: '',
+        error: '昵称未通过安全检测，请换一个昵称',
+      })
+      return
+    }
+    if (pass === true) {
+      this.setData({ error: null })
+      this.tryAutoSubmitProfile()
+    }
+  },
+
+  tryAutoSubmitProfile() {
+    if (this.data.submitting || this.data.profilePhase !== 'setup') return
+    if (this.data.profileEdit) return
+    const avatarUrl = this.data.avatarUrl || ''
+    const nickname = (this.data.nickname || '').trim()
+    if (!avatarUrl || !nickname) return
+    this.submitProfile()
+  },
+
+  onConfirmProfileTap() {
+    if (this.data.submitting) return
+    const nickname = (this.data.nickname || '').trim()
+    const avatarPath = this.data.avatarUrl || ''
+    const { profileEdit, profileFocus } = this.data
+
+    if (profileEdit && profileFocus === 'avatar') {
+      if (!avatarPath) {
+        this.setData({ error: '请先选择头像' })
+        return
+      }
+      this.submitProfile()
+      return
+    }
+    if (profileEdit && profileFocus === 'nickname') {
+      if (!nickname) {
+        this.setData({ error: '请填写昵称', nicknameFocus: true })
+        return
+      }
+      this.submitProfile()
+      return
+    }
+    if (!avatarPath) {
+      this.setData({ error: '请先选择头像' })
+      return
+    }
+    if (!nickname) {
+      this.setData({ error: '请填写昵称', nicknameFocus: true })
+      return
+    }
+    this.submitProfile()
+  },
+
+  async submitProfile() {
     if (this.data.submitting) return
     const exchangeToken = this.getExchangeToken()
     if (!exchangeToken) return
 
-    const nickname = this.data.nickname.trim()
+    const nickname = (this.data.nickname || '').trim()
     const avatarPath = this.data.avatarUrl || ''
-    if (!nickname || !avatarPath) {
-      this.setData({ error: '请先选择头像并填写昵称' })
-      return
-    }
+    const { profileEdit, profileFocus } = this.data
+
+    if (profileEdit && profileFocus === 'avatar' && !avatarPath) return
+    if (profileEdit && profileFocus === 'nickname' && !nickname) return
+    if (!profileEdit && (!nickname || !avatarPath)) return
 
     this.setData({ submitting: true, error: null })
     try {
       await completeProfileAndEnter({
         exchangeToken,
-        nickname,
-        avatarPath,
+        nickname: profileEdit && profileFocus === 'avatar' ? undefined : nickname,
+        avatarPath: profileEdit && profileFocus === 'nickname' ? undefined : avatarPath,
       })
     } catch (err) {
       this.setData({
         submitting: false,
-        error: (err && err.message) || '注册失败，请重试',
+        error: (err && err.message) || '保存失败，请重试',
       })
     }
   },

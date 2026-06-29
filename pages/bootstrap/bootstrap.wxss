@@ -289,3 +289,27 @@
 .dialog-field {
   margin-top: 24rpx;
 }
+
+.profile-dialog {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.profile-alt-link {
+  display: block;
+  margin-top: 16rpx;
+  padding: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 26rpx;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.profile-alt-link::after {
+  border: none;
+}
+
+.center-hint {
+  text-align: center;
+}

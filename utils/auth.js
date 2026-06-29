@@ -1,6 +1,9 @@
 const { apiBase } = require('./config')
+const { takeWarmLoginCode } = require('./warmLogin')
 
 function wxLoginCode() {
+  const warm = takeWarmLoginCode()
+  if (warm) return Promise.resolve(warm)
   return new Promise((resolve, reject) => {
     wx.login({
       success(res) {
